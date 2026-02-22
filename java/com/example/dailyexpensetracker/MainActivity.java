@@ -2,11 +2,13 @@ package com.example.dailyexpensetracker;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.*;
+import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.*;
-import android.util.Log;
-
 import org.json.*;
 import java.util.*;
 
@@ -14,28 +16,31 @@ public class MainActivity extends AppCompatActivity {
 
     String category = "Food";
     String date;
+    String bankName;
 
     EditText note, amt;
     TextView total, tvEmpty;
     RecyclerView rv;
-    CalendarView cal;
+    Button btnDate;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.activity_main);
 
+        bankName = getIntent().getStringExtra("BANK_NAME");
+        if (bankName == null) bankName = "Unknown Bank";
+        setTitle(bankName + " Expenses");
+
         note = findViewById(R.id.etNote);
         amt = findViewById(R.id.etAmount);
         total = findViewById(R.id.tvTotal);
         tvEmpty = findViewById(R.id.tvEmptyMessage);
         rv = findViewById(R.id.rvExpenses);
-        cal = findViewById(R.id.calendarView);
+        btnDate = findViewById(R.id.btnDate);
 
-        // 🔥 FORCE calendar to today
-        Calendar calendar = Calendar.getInstance();
-        cal.setDate(calendar.getTimeInMillis(), false, true);
         date = ExpenseManager.today();
+        btnDate.setText(date);
 
         rv.setLayoutManager(new LinearLayoutManager(this));
 
@@ -47,38 +52,36 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnOther).setOnClickListener(v -> category = "Other");
 
         findViewById(R.id.btnAddExpense).setOnClickListener(v -> {
-
-            if (note.getText().toString().isEmpty()
-                    || amt.getText().toString().isEmpty()) return;
-
-            Log.d("EXPENSE_DEBUG", "Saving expense on date = " + date);
+            if (note.getText().toString().isEmpty() || amt.getText().toString().isEmpty()) return;
 
             ExpenseManager.add(
-                    this,
-                    date,
-                    category,
+                    this, bankName, date, category,
                     note.getText().toString(),
                     Integer.parseInt(amt.getText().toString())
             );
 
             note.setText("");
             amt.setText("");
-
             load();
         });
 
-        cal.setOnDateChangeListener((view, y, m, d) -> {
-            date = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
-            Log.d("EXPENSE_DEBUG", "Date selected = " + date);
-            load();
+        btnDate.setOnClickListener(v -> {
+            String[] parts = date.split("-");
+            int year = Integer.parseInt(parts[0]);
+            int month = Integer.parseInt(parts[1]) - 1;
+            int day = Integer.parseInt(parts[2]);
+
+            new DatePickerDialog(this, (view, y, m, d) -> {
+                date = String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, d);
+                btnDate.setText(date);
+                load();
+            }, year, month, day).show();
         });
     }
 
     void load() {
         try {
-            Log.d("EXPENSE_DEBUG", "Loading expenses for date = " + date);
-
-            JSONObject all = ExpenseManager.load(this);
+            JSONObject all = ExpenseManager.load(this, bankName);
             JSONArray arr = all.optJSONArray(date);
 
             List<Expense> list = new ArrayList<>();
@@ -87,13 +90,13 @@ public class MainActivity extends AppCompatActivity {
             if (arr != null && arr.length() > 0) {
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject o = arr.getJSONObject(i);
-                    list.add(new Expense(
-                            o.getString("id"),
-                            o.getString("category"),
-                            o.getString("note"),
-                            o.getInt("amount")
-                    ));
-                    sum += o.getInt("amount");
+                    String id = o.optString("id", String.valueOf(System.currentTimeMillis()));
+                    String cat = o.optString("category", "Other");
+                    String n = o.optString("note", "");
+                    int amount = o.optInt("amount", 0);
+
+                    list.add(new Expense(id, cat, n, amount));
+                    sum += amount;
                 }
                 tvEmpty.setVisibility(View.GONE);
             } else {
@@ -101,10 +104,38 @@ public class MainActivity extends AppCompatActivity {
             }
 
             total.setText("Total Spent: ₹" + sum);
-            rv.setAdapter(new ExpenseAdapter(this, list, date, this::load));
+
+            if (rv.getAdapter() == null) {
+                rv.setAdapter(new ExpenseAdapter(this, bankName, list, date, this::load));
+            } else {
+                ((ExpenseAdapter) rv.getAdapter()).updateData(list, date);
+            }
 
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.menu_monthly) {
+            Intent intent = new Intent(this, MonthlySummaryActivity.class);
+            intent.putExtra("BANK_NAME", bankName);
+            startActivity(intent);
+            return true;
+        } else if (id == R.id.menu_category) {
+            Intent intent = new Intent(this, CategoryTotalsActivity.class);
+            intent.putExtra("BANK_NAME", bankName);
+            startActivity(intent);
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 }

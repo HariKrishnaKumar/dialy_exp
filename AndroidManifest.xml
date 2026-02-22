@@ -12,18 +12,23 @@
         android:theme="@style/Theme.DailyExpenseTracker">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".WelcomeActivity"
             android:exported="true"
             android:label="DailyExpenseTracker"
             android:theme="@style/Theme.DailyExpenseTracker">
-
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
         </activity>
 
-    </application>
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.DailyExpenseTracker" />
 
+        <activity android:name=".MonthlySummaryActivity" />
+        <activity android:name=".CategoryTotalsActivity" />
+
+    </application>
 </manifest>

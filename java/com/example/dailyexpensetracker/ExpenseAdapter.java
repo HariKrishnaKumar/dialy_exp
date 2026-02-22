@@ -12,15 +12,21 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.Holder> 
     Context c;
     List<Expense> list;
     String date;
+    String bank;
     Runnable refresh;
 
-    public ExpenseAdapter(Context c, List<Expense> l, String d, Runnable r) {
-        this.c = c; list = l; date = d; refresh = r;
+    public ExpenseAdapter(Context c, String b, List<Expense> l, String d, Runnable r) {
+        this.c = c; this.bank = b; this.list = l; this.date = d; this.refresh = r;
+    }
+
+    public void updateData(List<Expense> newList, String newDate) {
+        this.list = newList;
+        this.date = newDate;
+        notifyDataSetChanged();
     }
 
     public Holder onCreateViewHolder(ViewGroup p, int v) {
-        return new Holder(LayoutInflater.from(c)
-                .inflate(R.layout.item_expense, p, false));
+        return new Holder(LayoutInflater.from(c).inflate(R.layout.item_expense, p, false));
     }
 
     public void onBindViewHolder(Holder h, int i) {
@@ -28,7 +34,7 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.Holder> 
         h.tv.setText(e.category + " - " + e.note + " ₹" + e.amount);
 
         h.del.setOnClickListener(v -> {
-            ExpenseManager.delete(c, date, e.id);
+            ExpenseManager.delete(c, bank, date, e.id);
             refresh.run();
         });
 
@@ -40,9 +46,8 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.Holder> 
                     .setTitle("Edit Amount")
                     .setView(in)
                     .setPositiveButton("Save", (d,w)->{
-                        ExpenseManager.delete(c, date, e.id);
-                        ExpenseManager.add(c, date, e.category, e.note,
-                                Integer.parseInt(in.getText().toString()));
+                        ExpenseManager.delete(c, bank, date, e.id);
+                        ExpenseManager.add(c, bank, date, e.category, e.note, Integer.parseInt(in.getText().toString()));
                         refresh.run();
                     })
                     .setNegativeButton("Cancel", null)

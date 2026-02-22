@@ -13,8 +13,12 @@ public class CategoryTotalsActivity extends AppCompatActivity {
         setContentView(R.layout.activity_category_totals);
         TextView tv = findViewById(R.id.tvCategoryTotals);
 
+        String bankName = getIntent().getStringExtra("BANK_NAME");
+        if (bankName == null) bankName = "Unknown Bank";
+        setTitle(bankName + " - Category Totals");
+
         try {
-            JSONObject all = ExpenseManager.load(this);
+            JSONObject all = ExpenseManager.load(this, bankName);
             String m = ExpenseManager.month();
             HashMap<String,Integer> map = new HashMap<>();
 
@@ -25,8 +29,8 @@ public class CategoryTotalsActivity extends AppCompatActivity {
                 JSONArray a = all.getJSONArray(d);
                 for(int i=0;i<a.length();i++){
                     JSONObject o=a.getJSONObject(i);
-                    String c=o.getString("category");
-                    map.put(c,map.getOrDefault(c,0)+o.getInt("amount"));
+                    String c=o.optString("category", "Other");
+                    map.put(c,map.getOrDefault(c,0)+o.optInt("amount", 0));
                 }
             }
 

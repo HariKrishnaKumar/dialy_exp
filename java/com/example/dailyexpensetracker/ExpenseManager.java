@@ -9,7 +9,9 @@ import java.util.*;
 
 public class ExpenseManager {
 
-    private static final String FILE = "expenses.json";
+    private static String getFile(String bank) {
+        return bank.replaceAll("\\s+", "_") + "_expenses.json";
+    }
 
     public static String today() {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -19,9 +21,9 @@ public class ExpenseManager {
         return new SimpleDateFormat("yyyy-MM", Locale.US).format(new Date());
     }
 
-    public static void add(Context c, String date, String cat, String note, int amt) {
+    public static void add(Context c, String bank, String date, String cat, String note, int amt) {
         try {
-            JSONObject all = load(c);
+            JSONObject all = load(c, bank);
             JSONArray arr = all.optJSONArray(date);
             if (arr == null) arr = new JSONArray();
 
@@ -33,44 +35,49 @@ public class ExpenseManager {
 
             arr.put(e);
             all.put(date, arr);
-            save(c, all);
+            save(c, bank, all);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    public static void delete(Context c, String date, String id) {
+    public static void delete(Context c, String bank, String date, String id) {
         try {
-            JSONObject all = load(c);
+            JSONObject all = load(c, bank);
             JSONArray arr = all.optJSONArray(date);
             if (arr == null) return;
 
             JSONArray n = new JSONArray();
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
-                if (!o.getString("id").equals(id)) n.put(o);
+                if (!o.optString("id", "").equals(id)) {
+                    n.put(o);
+                }
             }
             all.put(date, n);
-            save(c, all);
+            save(c, bank, all);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    public static JSONObject load(Context c) {
+    public static JSONObject load(Context c, String bank) {
         try {
-            FileInputStream fis = c.openFileInput(FILE);
-            byte[] b = new byte[fis.available()];
-            fis.read(b);
-            fis.close();
-            return new JSONObject(new String(b));
+            FileInputStream fis = c.openFileInput(getFile(bank));
+            BufferedReader reader = new BufferedReader(new InputStreamReader(fis));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) sb.append(line);
+            reader.close();
+            String json = sb.toString();
+            return json.isEmpty() ? new JSONObject() : new JSONObject(json);
         } catch (Exception e) {
             return new JSONObject();
         }
     }
 
-    private static void save(Context c, JSONObject o) throws Exception {
-        FileOutputStream fos = c.openFileOutput(FILE, Context.MODE_PRIVATE);
+    private static void save(Context c, String bank, JSONObject o) throws Exception {
+        FileOutputStream fos = c.openFileOutput(getFile(bank), Context.MODE_PRIVATE);
         fos.write(o.toString().getBytes());
         fos.close();
     }

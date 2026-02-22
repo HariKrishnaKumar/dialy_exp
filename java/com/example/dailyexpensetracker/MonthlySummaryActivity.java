@@ -3,10 +3,8 @@ package com.example.dailyexpensetracker;
 import androidx.appcompat.app.AppCompatActivity;
 import android.os.Bundle;
 import android.widget.TextView;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 import java.util.Iterator;
 
 public class MonthlySummaryActivity extends AppCompatActivity {
@@ -18,8 +16,12 @@ public class MonthlySummaryActivity extends AppCompatActivity {
 
         TextView tv = findViewById(R.id.tvSummary);
 
+        String bankName = getIntent().getStringExtra("BANK_NAME");
+        if (bankName == null) bankName = "Unknown Bank";
+        setTitle(bankName + " - Monthly Summary");
+
         try {
-            JSONObject all = ExpenseManager.load(this);
+            JSONObject all = ExpenseManager.load(this, bankName);
             String month = ExpenseManager.month();
             int sum = 0;
 
@@ -29,7 +31,7 @@ public class MonthlySummaryActivity extends AppCompatActivity {
                 if (date.startsWith(month)) {
                     JSONArray arr = all.getJSONArray(date);
                     for (int i = 0; i < arr.length(); i++) {
-                        sum += arr.getJSONObject(i).getInt("amount");
+                        sum += arr.getJSONObject(i).optInt("amount", 0);
                     }
                 }
             }
